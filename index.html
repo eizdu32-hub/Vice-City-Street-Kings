@@ -1,1 +1,78 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Vice City: Street Kings</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10252a;color:white;font-family:Arial;overflow:hidden}canvas{display:block;width:100vw;height:100vh;touch-action:none}#hud{position:absolute;top:12px;left:12px;background:#07131ddd;padding:12px;border:1px solid #55dbea;border-radius:10px;line-height:1.8}#mission{position:absolute;top:12px;right:12px;background:#07131ddd;padding:12px;border:1px solid #e9bd60;border-radius:10px;max-width:190px}#controls{position:absolute;bottom:18px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end}.pad{display:grid;grid-template-columns:48px 48px 48px;gap:5px}.btn{background:#07131ddd;border:1px solid #55dbea;color:white;border-radius:12px;padding:15px;font-weight:bold;font-size:17px;touch-action:none}.empty{visibility:hidden}#start{position:absolute;inset:0;background:linear-gradient(135deg,#07131d,#13515b);display:grid;place-items:center;text-align:center;padding:25px}#intro{max-width:400px}h1{font-size:38px;color:#63e5ed;margin-bottom:0}#start button{background:#e9bd60;color:#111;border:0;border-radius:10px;padding:15px 30px;font-weight:bold;font-size:18px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">💵 CASH: $<span id="cash">500</span><br>❤️ HEALTH: 100<br>⭐ WANTED: <span id="wanted">0</span></div>
+<div id="mission"><b>STREET JOB</b><p id="task">Find the blue marker to start your first job.</p></div>
+<div id="controls">
+<div class="pad">
+<span class="empty"></span><button class="btn" data-k="up">▲</button><span class="empty"></span>
+<button class="btn" data-k="left">◀</button><button class="btn" data-k="down">▼</button><button class="btn" data-k="right">▶</button>
+</div>
+<div><button class="btn" id="action">ACTION</button></div>
+</div>
+<div id="start"><div id="intro"><h1>VICE CITY</h1><h2 style="color:#e9bd60;letter-spacing:4px">STREET KINGS</h2><p>Welcome to Vice City. Explore the streets, find vehicles and complete jobs to earn cash.</p><p>Use WASD or arrow keys on computer, or the touch controls on your phone.</p><button id="play">ENTER THE CITY</button></div></div>
+<script>
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+let W,H;function resize(){W=canvas.width=innerWidth;H=canvas.height=innerHeight}resize();onresize=resize;
+let keys={},player={x:250,y:250,cash:500,car:false},car={x:350,y:250},job={x:600,y:300,goalX:1450,goalY:1100,active:false,done:false};
+let camera={x:0,y:0};
+onkeydown=e=>{keys[e.key.toLowerCase()]=true;if(e.key==="e")act()};
+onkeyup=e=>keys[e.key.toLowerCase()]=false;
+document.querySelectorAll("[data-k]").forEach(b=>{let k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=false});
+document.getElementById("play").onclick=()=>document.getElementById("start").style.display="none";
+document.getElementById("action").onclick=act;
+function act(){
+if(!player.car&&Math.hypot(player.x-car.x,player.y-car.y)<55){player.car=true;alert("You got a car! Drive around Vice City.");return}
+if(player.car){player.car=false;player.x+=30;return}
+if(!job.active&&!job.done&&Math.hypot(player.x-job.x,player.y-job.y)<65){job.active=true;document.getElementById("task").textContent="Reach the yellow drop marker across the city.";return}
+if(job.active&&Math.hypot(player.x-job.goalX,player.y-job.goalY)<75){job.active=false;job.done=true;player.cash+=1200;document.getElementById("cash").textContent=player.cash;document.getElementById("task").textContent="Job complete! You earned $1,200. Explore the city!";alert("JOB COMPLETE! +$1,200");return}
+}
+function draw(){
+ctx.fillStyle="#245044";ctx.fillRect(0,0,W,H);
+ctx.save();ctx.translate(-camera.x,-camera.y);
+for(let x=0;x<2200;x+=400)for(let y=0;y<1800;y+=350){
+ctx.fillStyle="#303b45";ctx.fillRect(x,y,85,1800);ctx.fillRect(0,y,2200,75);
+ctx.fillStyle="#b9a66d";ctx.fillRect(x+40,y,4,1800);ctx.fillRect(0,y+35,2200,4);
+}
+for(let x=120;x<2200;x+=230)for(let y=120;y<1800;y+=220){
+ctx.fillStyle="#39715a";ctx.fillRect(x,y,75,75);
+ctx.fillStyle="#63836a";ctx.fillRect(x+12,y+12,50,50);
+}
+ctx.fillStyle="#e9bd60";ctx.font="bold 26px Arial";ctx.fillText("VICE CITY",100,65);
+ctx.fillStyle="#d9e7ef";ctx.fillRect(car.x-24,car.y-13,48,26);
+ctx.fillStyle="#e9bd60";ctx.fillRect(car.x-18,car.y-10,36,20);
+if(!job.done){ctx.fillStyle="#48d9ee";ctx.beginPath();ctx.arc(job.x,job.y,20,0,7);ctx.fill();ctx.fillStyle="white";ctx.fillText("JOB",job.x-15,job.y+5)}
+if(job.active){ctx.fillStyle="#e9bd60";ctx.beginPath();ctx.arc(job.goalX,job.goalY,22,0,7);ctx.fill();ctx.fillStyle="white";ctx.fillText("DROP",job.goalX-20,job.goalY+5)}
+ctx.fillStyle="#111";ctx.beginPath();ctx.arc(player.x,player.y+5,12,0,7);ctx.fill();
+ctx.fillStyle="#54dbea";ctx.beginPath();ctx.arc(player.x,player.y,11,0,7);ctx.fill();
+ctx.restore();
+}
+function update(){
+let dx=0,dy=0;
+if(keys.arrowleft||keys.a||keys.left)dx--;
+if(keys.arrowright||keys.d||keys.right)dx++;
+if(keys.arrowup||keys.w||keys.up)dy--;
+if(keys.arrowdown||keys.s||keys.down)dy++;
+let speed=player.car?5:2.8;
+let length=Math.hypot(dx,dy)||1;
+player.x=Math.max(20,Math.min(2200,player.x+dx/length*speed));
+player.y=Math.max(20,Math.min(1800,player.y+dy/length*speed));
+if(player.car){car.x=player.x;car.y=player.y}
+camera.x=Math.max(0,Math.min(2200-W,player.x-W/2));
+camera.y=Math.max(0,Math.min(1800-H,player.y-H/2));
+draw();requestAnimationFrame(update);
+}
+update();
+</script>
+</body>
+</html>
